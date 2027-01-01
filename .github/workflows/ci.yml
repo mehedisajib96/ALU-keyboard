@@ -1,11 +1,11 @@
-# Builds Jolpai, runs every unit test and Android lint on each push and pull request, and keeps
+# Builds ALU, runs every unit test and Android lint on each push and pull request, and keeps
 # the APKs as a downloadable artifact. These APKs are signed with the runner's throwaway debug
 # key: fine for trying a build, but they can't update an install signed with another key.
 name: Build and test
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev/tinyasr-keyboard]
   pull_request:
   workflow_dispatch:
 
@@ -68,6 +68,6 @@ jobs:
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
-          name: jolpai-apks-${{ github.sha }}
+          name: alu-apks-${{ github.sha }}
           path: app-shell/build/outputs/apk/full/release/*.apk
           if-no-files-found: error
