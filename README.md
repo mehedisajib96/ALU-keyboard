@@ -1,6 +1,6 @@
 # ALU Keyboard (আলু কিবোর্ড)
 
-A Bangla-first Android keyboard project.
+A Bangla-first keyboard for **Android mobile phones only**. Windows, macOS and Linux desktop versions are not supported or built.
 
 ## Project direction
 
