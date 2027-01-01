@@ -49,7 +49,7 @@ JNI_OUT="$OUT_DIR/jniLibs/arm64-v8a"
 mkdir -p "$JNI_OUT"
 "$TOOLCHAIN/bin/aarch64-linux-android${ANDROID_API}-clang++" \
   -std=c++17 -O3 -fPIC -shared -pthread \
-  -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I"$SRC_DIR/include" \
+  -I"$SRC_DIR/include" \
   "$PWD/voice-input/src/main/cpp/tinyasr_jni.cpp" \
   -Wl,--whole-archive "$OUT_DIR/arm64-v8a/libtinyasr.a" -Wl,--no-whole-archive \
   -Wl,--no-undefined -llog -landroid -ldl -lm -lc++_shared \
@@ -57,5 +57,9 @@ mkdir -p "$JNI_OUT"
 cp "$TOOLCHAIN/../../../../sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$JNI_OUT/" 2>/dev/null || \
   cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOST_TAG/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$JNI_OUT/"
 test -s "$JNI_OUT/libtinyasr_jni.so"
+# Put the generated JNI libraries in the Android module conventional source directory.
+MODULE_JNI="$PWD/voice-input/src/main/jniLibs/arm64-v8a"
+mkdir -p "$MODULE_JNI"
+cp "$JNI_OUT/libtinyasr_jni.so" "$JNI_OUT/libc++_shared.so" "$MODULE_JNI/"
 echo "TinyASR ARM64 static library and JNI shared library built from $TINYASR_REV"
 
