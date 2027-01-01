@@ -54,13 +54,13 @@ android {
     }
 
     buildTypes {
-        // ./gradlew :app-shell:assembleFullDebug -PsideBySide installs next to the real Jolpai (own app
+        // ./gradlew :app-shell:assembleFullDebug -PsideBySide installs next to the ALU app (own app
         // id and name), for trying changes on a phone that already has the store-signed app.
         debug {
             if (project.hasProperty("sideBySide")) {
                 applicationIdSuffix = ".dev"
                 versionNameSuffix = "-dev"
-                resValue("string", "app_name", "Jolpai Dev")
+                resValue("string", "app_name", "ALU Dev")
             }
         }
         release {
@@ -68,7 +68,7 @@ android {
             if (project.hasProperty("sideBySide")) {
                 applicationIdSuffix = ".dev"
                 versionNameSuffix = "-dev"
-                resValue("string", "app_name", "Jolpai Dev")
+                resValue("string", "app_name", "ALU Dev")
             }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -85,15 +85,15 @@ android {
                 else -> signingConfigs.getByName("debug")
             }
         }
-        // Jolpai Dev: ./gradlew :app-shell:assembleFullDev. The release build under its own app id and
+        // ALU Dev: ./gradlew :app-shell:assembleFullDev. The release build under its own app id and
         // name, plus an on-phone performance recorder and dashboard (src/dev). Installs beside the
-        // real Jolpai. Not published: it records timings, memory and crashes on the tester's phone.
+        // ALU app. Not published: it records timings, memory and crashes on the tester's phone.
         create("dev") {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Jolpai Dev")
-            resValue("string", "ime_name", "Jolpai Dev") // its name in Android's keyboard list
+            resValue("string", "app_name", "ALU Dev")
+            resValue("string", "ime_name", "ALU Dev") // its name in Android's keyboard list
             isProfileable = true
             proguardFile("proguard-dev.pro")
             matchingFallbacks += "release"
