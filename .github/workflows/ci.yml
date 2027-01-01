@@ -32,6 +32,19 @@ jobs:
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v5
 
+      - name: Set up Android NDK for TinyASR
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ndk;27.2.12479018
+
+      - name: Set up Rust for TinyASR
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build pinned TinyASR ARM64 native library
+        run: bash .github/scripts/build-tinyasr-android.sh
+
       - name: Unit tests
         run: ./gradlew test --stacktrace
 
@@ -53,6 +66,13 @@ jobs:
 
       - name: Lint
         run: ./gradlew :keyboard-ui:lintFullDebug :app-shell:lintFullRelease :app-shell:lintFdroidRelease --stacktrace
+
+      - name: Upload TinyASR native build
+        uses: actions/upload-artifact@v7
+        with:
+          name: tinyasr-arm64-native
+          path: build/tinyasr/
+          if-no-files-found: error
 
       - name: Upload test and lint reports
         if: always()
