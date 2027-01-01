@@ -13,7 +13,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "JolpaiKeyboard"
+rootProject.name = "ALUKeyboard"
 
 include(":app-shell")
 include(":keyboard-core")
