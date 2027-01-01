@@ -15,6 +15,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "ALUKeyboard"
 
+// Android phone app only. Desktop targets and PC-only tooling are intentionally not included.
 include(":app-shell")
 include(":keyboard-core")
 include(":keyboard-ui")
@@ -28,12 +29,5 @@ include(":voice-input")
 include(":media")
 include(":theme-engine")
 
-// On-device performance tests and Baseline Profile generation (run by hand, see benchmark/README.md).
+// On-device Android performance tests and Baseline Profile generation.
 include(":benchmark")
-
-// The desktop keyboards' engine (the Android engines behind a small API); see desktop/README.md.
-include(":desktop-engine")
-project(":desktop-engine").projectDir = file("desktop/engine")
-
-// PC-only tool: trains the next-word models (not part of the app).
-include(":lm-trainer")
