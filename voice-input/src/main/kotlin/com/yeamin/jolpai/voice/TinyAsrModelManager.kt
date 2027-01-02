@@ -146,8 +146,11 @@ class TinyAsrModelManager(context: Context) {
             }
             require(unpacked.isFile && unpacked.length() > 0L) { "ডাউনলোড করা মডেল ফাঁকা।" }
             atomicReplace(unpacked, destination)
-        } finally {
             compressed.delete()
+        } catch (e: java.util.zip.ZipException) {
+            compressed.delete()
+            throw e
+        } finally {
             unpacked.delete()
         }
     }
