@@ -229,19 +229,42 @@ class MainViewModel @Inject constructor(
 
     /** Only used to ask the speech service about offline support; never listens. */
     private val voiceProbe = VoiceTyping(app, onPartial = {}, onFinal = {})
-
+    private val modelManager = com.yeamin.jolpai.voice.TinyAsrModelManager(app)
+    val modelStatus = modelManager.status
     private val _voiceAvailability = MutableStateFlow<Map<String, VoiceAvailability>>(emptyMap())
     val voiceAvailability: StateFlow<Map<String, VoiceAvailability>> = _voiceAvailability.asStateFlow()
+    private var modelJob: kotlinx.coroutines.Job? = null
 
     fun checkVoice() {
-        listOf("bn-BD", "en-US").forEach { tag ->
-            voiceProbe.checkAvailability(tag) { a -> _voiceAvailability.value = _voiceAvailability.value + (tag to a) }
+        viewModelScope.launch {
+            val bn = modelManager.installed("bn") != null
+            val en = modelManager.installed("en") != null
+            _voiceAvailability.value = mapOf(
+                "bn-BD" to if (bn) VoiceAvailability.ON_DEVICE else VoiceAvailability.DOWNLOADABLE,
+                "en-US" to if (en) VoiceAvailability.ON_DEVICE else VoiceAvailability.DOWNLOADABLE,
+            )
         }
     }
 
     fun downloadOfflineVoice(tag: String) {
-        voiceProbe.downloadOffline(tag)
-        _voiceAvailability.value = _voiceAvailability.value + (tag to VoiceAvailability.DOWNLOADING)
+        if (modelJob?.isActive == true) return
+        modelJob = viewModelScope.launch {
+            try {
+                modelManager.download(if (tag.startsWith("bn")) "bn" else "en")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Manager exposes the failure to the settings screen.
+            } finally { checkVoice() }
+        }
+    }
+
+    fun deleteVoiceModel(tag: String) {
+        if (modelJob?.isActive == true) return
+        modelJob = viewModelScope.launch {
+            modelManager.delete(if (tag.startsWith("bn")) "bn" else "en")
+            checkVoice()
+        }
     }
 
     fun hasMicPermission(): Boolean = voiceProbe.hasPermission()
