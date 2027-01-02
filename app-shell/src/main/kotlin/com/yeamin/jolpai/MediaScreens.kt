@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,34 +84,36 @@ fun VoiceScreen(vm: MainViewModel, settings: KeyboardSettings, availability: Map
                 UiR.drawable.ms_language,
             )
         }
-        SettingsNote(
-            tr(
-                "Jolpai listens only while the voice panel is open and stores no audio. " +
-                    "Your phone's speech service (usually Google's) may process it online.",
-                "ভয়েস প্যানেল খোলা থাকলেই শুধু জলপাই শোনে, কোনো অডিও রাখে না। " +
-                    "ফোনের স্পিচ সার্ভিস (সাধারণত Google-এর) তা অনলাইনে প্রসেস করতে পারে।",
-            ),
-        )
-
-        SettingsGroup(tr("Offline on this phone", "এই ফোনে অফলাইন")) {
+        SettingsNote(tr("TinyASR processes speech on this phone. Audio is not stored.", "TinyASR এই ফোনেই কথা প্রসেস করে। অডিও সংরক্ষণ করা হয় না।"))
+        val modelStatus by vm.modelStatus.collectAsState()
+        val busy = modelStatus is com.yeamin.jolpai.voice.TinyAsrModelStatus.Checking ||
+            modelStatus is com.yeamin.jolpai.voice.TinyAsrModelStatus.Downloading
+        SettingsGroup(tr("TinyASR voice models", "TinyASR ভয়েস মডেল")) {
             listOf("bn-BD" to "বাংলা", "en-US" to tr("English", "ইংরেজি")).forEach { (tag, name) ->
-                val a = availability[tag]
-                val canDownload = a == VoiceAvailability.DOWNLOADABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                val ready = availability[tag] == VoiceAvailability.ON_DEVICE
                 SettingsItem(
                     name,
-                    a?.statusLabel ?: tr("Checking…", "দেখা হচ্ছে…"),
+                    if (ready) tr("Installed · offline", "ইনস্টল আছে · অফলাইন") else tr("Download required", "ডাউনলোড প্রয়োজন"),
                     UiR.drawable.ms_record_voice_over,
-                    enabled = true,
+                    enabled = !busy,
                     showChevron = false,
-                    trailing = if (canDownload) {
-                        { FilledTonalButton(onClick = { vm.downloadOfflineVoice(tag) }) { Text(tr("Download", "ডাউনলোড")) } }
-                    } else {
-                        null
+                    trailing = {
+                        if (ready) {
+                            FilledTonalButton(onClick = { vm.deleteVoiceModel(tag) }, enabled = !busy) { Text(tr("Delete", "মুছুন")) }
+                        } else {
+                            FilledTonalButton(onClick = { vm.downloadOfflineVoice(tag) }, enabled = !busy) { Text(tr("Download", "ডাউনলোড")) }
+                        }
                     },
-                ) { if (canDownload) vm.downloadOfflineVoice(tag) }
+                ) { }
             }
         }
-        SettingsNote(tr("Without offline support, voice typing needs the internet.", "অফলাইন সুবিধা না থাকলে ভয়েস টাইপিংয়ে ইন্টারনেট লাগে।"))
+        when (val s = modelStatus) {
+            is com.yeamin.jolpai.voice.TinyAsrModelStatus.Downloading -> SettingsNote("${s.label}: ${s.percent}%")
+            is com.yeamin.jolpai.voice.TinyAsrModelStatus.Checking -> SettingsNote(tr("Checking…", "যাচাই হচ্ছে…"))
+            is com.yeamin.jolpai.voice.TinyAsrModelStatus.Failed -> SettingsNote(s.message)
+            else -> Unit
+        }
+        SettingsNote(tr("Download requires Wi-Fi. Installed models work offline.", "ডাউনলোডের জন্য Wi-Fi প্রয়োজন। ইনস্টল করা মডেল অফলাইনে চলে।"))
 
         SettingsGroup(tr("Spoken punctuation", "মুখে বলা যতিচিহ্ন")) {
             Column(Modifier.padding(GroupContentPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
