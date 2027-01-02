@@ -39,33 +39,37 @@ class TinyAsrModelManager(context: Context) {
 
     data class InstalledModels(val asrFile: File, val vadFile: File, val version: Int)
 
-    suspend fun installed(): InstalledModels? = withContext(Dispatchers.IO) {
-        val version = prefs.getInt(KEY_VERSION, -1)
+    suspend fun installed(language: String = "bn"): InstalledModels? = withContext(Dispatchers.IO) {
+        val version = prefs.getInt("$KEY_VERSION-$language", -1)
         if (version < 0) return@withContext null
-        val asr = File(root, "bn-v$version.tzf")
-        val vad = File(root, "silero-vad-v$version.onnx")
+        val asr = File(root, "$language-v$version.tzf")
+        val vadVersion = prefs.getInt("$KEY_VERSION-vad-$language", version)
+        val vad = File(root, "silero-vad-v$vadVersion.onnx")
         if (asr.isFile && asr.length() > 0 && vad.isFile && vad.length() > 0) {
             InstalledModels(asr, vad, version)
         } else null
     }
 
     /** Download/update Bengali + VAD. Wi-Fi-only is on by default. */
-    suspend fun downloadBengali(wifiOnly: Boolean = true): InstalledModels = withContext(Dispatchers.IO) {
+    suspend fun downloadBengali(wifiOnly: Boolean = true): InstalledModels = download("bn", wifiOnly)
+
+    suspend fun download(language: String, wifiOnly: Boolean = true): InstalledModels = withContext(Dispatchers.IO) {
+        require(language == "bn" || language == "en")
         checkNetwork(wifiOnly)
         _status.value = TinyAsrModelStatus.Checking
         val catalogue = loadCatalogue()
         val nativeVersion = TinyAsrNative.nativeVersion()
-        val asr = resolve(catalogue, "bn", nativeVersion)
+        val asr = resolve(catalogue, language, nativeVersion)
             ?: error("এই TinyASR লাইব্রেরির জন্য বাংলা মডেল পাওয়া যায়নি।")
         val vad = resolve(catalogue, "silero-vad", nativeVersion)
             ?: error("TinyASR-এর প্রয়োজনীয় VAD মডেল পাওয়া যায়নি।")
-        val previous = installed()
-        if (previous != null && previous.version == asr.version && previous.version == vad.version) {
+        val previous = installed(language)
+        if (previous != null && previous.version == asr.version && previous.vadFile.name == "silero-vad-v${vad.version}.onnx") {
             _status.value = TinyAsrModelStatus.Ready(previous.version)
             return@withContext previous
         }
 
-        val asrFinal = File(root, "bn-v${asr.version}.tzf")
+        val asrFinal = File(root, "$language-v${asr.version}.tzf")
         val vadFinal = File(root, "silero-vad-v${vad.version}.onnx")
         try {
             if (!asrFinal.isFile || asrFinal.length() == 0L) {
@@ -78,13 +82,21 @@ class TinyAsrModelManager(context: Context) {
             val handle = TinyAsrNative.nativeLoad(asrFinal.absolutePath, vadFinal.absolutePath)
             check(handle != 0L) { "TinyASR বাংলা মডেল লোড করতে পারেনি।" }
             TinyAsrNative.nativeFreeModel(handle)
-            prefs.edit().putInt(KEY_VERSION, asr.version).apply()
+            prefs.edit().putInt("$KEY_VERSION-$language", asr.version)
+                .putInt("$KEY_VERSION-vad-$language", vad.version).apply()
             _status.value = TinyAsrModelStatus.Ready(asr.version)
             InstalledModels(asrFinal, vadFinal, asr.version)
         } catch (t: Throwable) {
             _status.value = TinyAsrModelStatus.Failed(t.message ?: "মডেল ডাউনলোড বা ইনস্টল করা যায়নি।")
             throw t
         }
+    }
+
+    suspend fun delete(language: String) = withContext(Dispatchers.IO) {
+        require(language == "bn" || language == "en")
+        installed(language)?.asrFile?.delete()
+        prefs.edit().remove("$KEY_VERSION-$language").remove("$KEY_VERSION-vad-$language").apply()
+        _status.value = TinyAsrModelStatus.NotInstalled
     }
 
     suspend fun refreshStatus() {
