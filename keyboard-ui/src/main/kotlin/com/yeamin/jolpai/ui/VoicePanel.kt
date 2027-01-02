@@ -109,7 +109,7 @@ fun VoicePanel(
                 is VoiceState.Listening -> (state.partial.ifEmpty { "Speak now" }) to state.partial.isNotEmpty()
                 VoiceState.NoPermission ->
                     (if (permissionBlocked) "Microphone is blocked for Jolpai. Allow it in Android settings." else "Allow the microphone to type with your voice") to false
-                VoiceState.Unavailable -> "This phone has no speech recognition. Turn on Google's speech services." to false
+                VoiceState.Unavailable -> "TinyASR is unavailable on this phone." to false
                 is VoiceState.Error -> state.message to false
             }
             Text(
