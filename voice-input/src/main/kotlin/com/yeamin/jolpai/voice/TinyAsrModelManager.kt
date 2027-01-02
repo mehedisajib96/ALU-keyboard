@@ -55,8 +55,9 @@ class TinyAsrModelManager(context: Context) {
 
     suspend fun download(language: String, wifiOnly: Boolean = true): InstalledModels = withContext(Dispatchers.IO) {
         require(language == "bn" || language == "en")
-        checkNetwork(wifiOnly)
         _status.value = TinyAsrModelStatus.Checking
+        try {
+        checkNetwork(wifiOnly)
         val catalogue = loadCatalogue()
         val nativeVersion = TinyAsrNative.nativeVersion()
         val asr = resolve(catalogue, language, nativeVersion)
@@ -71,7 +72,6 @@ class TinyAsrModelManager(context: Context) {
 
         val asrFinal = File(root, "$language-v${asr.version}.tzf")
         val vadFinal = File(root, "silero-vad-v${vad.version}.onnx")
-        try {
             if (!asrFinal.isFile || asrFinal.length() == 0L) {
                 downloadAndUnpack(asr.url, asrFinal, "বাংলা মডেল")
             }
