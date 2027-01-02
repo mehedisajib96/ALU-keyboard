@@ -78,13 +78,13 @@ class VoiceTyping(
         if (!hasPermission()) { _state.value = VoiceState.NoPermission; return }
         _state.value = VoiceState.Starting
         scope.launch {
-            val models = manager.installed()
+            val models = manager.installed(if (languageTag.startsWith("bn", true)) "bn" else "en")
             if (id != generation) return@launch
-            if (!languageTag.startsWith("bn", true) || models == null) {
+            if (models == null) {
                 _state.value = VoiceState.Error("বাংলা মডেল ডাউনলোড করুন। Voice typing settings দেখুন।")
                 return@launch
             }
-            engine.start(models, "bn")
+            engine.start(models, if (languageTag.startsWith("bn", true)) "bn" else "en")
             _state.value = VoiceState.Listening("", 0f)
         }
     }
@@ -110,8 +110,8 @@ class VoiceTyping(
 
     fun checkAvailability(languageTag: String, result: (VoiceAvailability) -> Unit) {
         scope.launch {
-            val installed = manager.installed()
-            result(if (languageTag.startsWith("bn", true) && installed != null) VoiceAvailability.ON_DEVICE else VoiceAvailability.DOWNLOADABLE)
+            val installed = manager.installed(if (languageTag.startsWith("bn", true)) "bn" else "en")
+            result(if (installed != null) VoiceAvailability.ON_DEVICE else VoiceAvailability.DOWNLOADABLE)
         }
     }
     fun downloadOffline(languageTag: String) = Unit
